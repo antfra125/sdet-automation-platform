@@ -1,5 +1,27 @@
 
 import { test, expect } from '@playwright/test';
+import Ajv from 'ajv';
+
+const productSchema = {
+  type: 'object',
+  required: ['id', 'name', 'price', 'stock'],
+  properties: {
+    id: { type: 'integer', minimum: 1 },
+    name: { type: 'string', minLength: 1 },
+    price: { type: 'integer', minimum: 0 },
+    stock: { type: 'integer', minimum: 0 },
+  },
+  additionalProperties: false,
+};
+
+const ajv = new Ajv({ allErrors: true });
+
+const validateProduct = ajv.compile(productSchema);
+
+const validateProducts = ajv.compile({
+  type: 'array',
+  items: productSchema,
+});
 
 test.describe.configure({ mode: 'parallel' });
 
@@ -9,8 +31,12 @@ test('GET /api/products returns products', async ({ request }) => {
   expect(response.status()).toBe(200);
 
   const products = await response.json();
+  const valid = validateProducts(products);
 
-  expect(Array.isArray(products)).toBe(true);
+  expect(
+    valid,
+    JSON.stringify(validateProducts.errors, null, 2)
+  ).toBe(true);
 });
 
 test('should create, verify and delete a product', async ({ request }) => {
@@ -109,16 +135,19 @@ test('POST /api/products returns correct product structure', async ({ request })
   const product = await response.json();
 
   try {
-    expect(product).toEqual({
-      id: expect.any(Number),
-      name: 'Contract Test Product',
-      price: 499,
-      stock: 5
-    });
+  const valid = validateProduct(product);
 
-    expect(Number.isInteger(product.id)).toBe(true);
-    expect(product.id).toBeGreaterThan(0);
-  } finally {
+  expect(
+    valid,
+    JSON.stringify(validateProduct.errors, null, 2)
+  ).toBe(true);
+
+  expect(product).toMatchObject({
+    name: 'Contract Test Product',
+    price: 499,
+    stock: 5
+  });
+} finally {
     if (Number.isInteger(product.id) && product.id > 0) {
       const deleteResponse = await request.delete(`/api/products/${product.id}`);
       expect(deleteResponse.status()).toBe(204);
