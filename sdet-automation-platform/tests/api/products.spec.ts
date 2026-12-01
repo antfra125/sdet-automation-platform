@@ -98,12 +98,45 @@ test('POST /api/products should accept price and stock equal to zero', async ({ 
   expect(deleteResponse.status()).toBe(204);
 });
 
+test('POST /api/products should accept a name with 255 characters', async ({ request }) => {
+  const name = 'A'.repeat(255);
+
+  const response = await request.post('/api/products', {
+    data: {
+      name,
+      price: 100,
+      stock: 5
+    }
+  });
+
+  expect(response.status()).toBe(201);
+
+  const product = await response.json();
+
+  try {
+    const valid = validateProduct(product);
+
+    expect(
+      valid,
+      JSON.stringify(validateProduct.errors, null, 2)
+    ).toBe(true);
+
+    expect(product.name).toBe(name);
+  } finally {
+    if (Number.isInteger(product.id) && product.id > 0) {
+      const deleteResponse = await request.delete(`/api/products/${product.id}`);
+      expect(deleteResponse.status()).toBe(204);
+    }
+  }
+});
+
 const invalidProducts = [
   { name: 'Negative price', data: { name: 'Test', price: -1, stock: 10 } },
   { name: 'Negative stock', data: { name: 'Test', price: 100, stock: -1 } },
   { name: 'Empty name', data: { name: '', price: 100, stock: 10 } },
   { name: 'Decimal price', data: { name: 'Test', price: 12.5, stock: 10 } },
   { name: 'String price', data: { name: 'Test', price: 'hello', stock: 10 } },
+  { name: 'Name longer than 255 characters', data: { name: 'A'.repeat(256), price: 100, stock: 5 } },
   { name: 'Missing stock', data: { name: 'Test', price: 100 } }
 ];
 
