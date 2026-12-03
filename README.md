@@ -2,27 +2,29 @@
 
 [![SDET Automation Tests](https://github.com/antfra125/sdet-automation-platform/actions/workflows/ci.yml/badge.svg)](https://github.com/antfra125/sdet-automation-platform/actions/workflows/ci.yml)
 
-A containerized API test automation platform built with **Playwright, TypeScript, Express, PostgreSQL and Docker**, with automated testing through GitHub Actions.
+A containerized API test automation platform built with **Playwright, TypeScript, Express, PostgreSQL and Docker**, with automated testing through GitHub Actions and a React product administration interface.
 
 The project focuses on reliable API testing, JSON Schema validation with Ajv, database verification, reusable fixtures and CI/CD integration.
 
 ## Tech Stack
 
-`Playwright` · `TypeScript` · `Ajv` · `Node.js` · `Express` · `PostgreSQL` · `Docker` · `GitHub Actions`
+`Playwright` · `TypeScript` · `Ajv` · `React` · `Vite` · `Node.js` · `Express` · `PostgreSQL` · `Docker` · `GitHub Actions`
 
 ## Architecture
 
 ```text
-Playwright API Tests
-        |
-        v
-    Express API
-        |
-        v
-    PostgreSQL
+React Product Interface    Playwright API Tests
+        |                         |
+        +------------+------------+
+                     |
+                     v
+                 Express API
+                     |
+                     v
+                 PostgreSQL
 ```
 
-Docker Compose orchestrates all services, using health checks to ensure the API and database are ready before testing.
+Docker Compose orchestrates the API, database and API tests, using health checks to ensure the API and database are ready before testing. The React interface runs separately through Vite during local development.
 
 ## Test Coverage
 
@@ -75,6 +77,29 @@ After the run, stop and remove the containers while retaining the database volum
 docker compose --profile test down
 ```
 
+## Product Interface
+
+`ecommers-web` contains a Swedish-language product administration interface built with React, TypeScript and Vite. It supports listing, searching, stock filtering, creating products and confirming deletion, with loading and error feedback.
+
+Local frontend development requires Node.js 22.12 or later in the Node.js 22 release line and npm. The existing CI workflow runs the 15 API and database tests. Automated UI tests are planned.
+
+To run it locally, start Docker Desktop and run the backend from `ecommers-api`:
+
+```bash
+docker compose up -d --build db api
+```
+
+In a separate terminal, open `ecommers-web` and run:
+
+```bash
+npm ci
+npm run dev
+```
+
+Open `http://127.0.0.1:5173`. Vite forwards `/api` requests to `http://localhost:3000`. If the API is already running through `npm run dev`, keep that process running and start only the database with `docker compose up -d db`.
+
+Product prices use the API's existing integer values without assuming a currency. To check types and build the frontend, run `npm run build` in `ecommers-web`.
+
 ## CI/CD
 
 GitHub Actions runs the automated test suite on pushes and pull requests targeting `main`.
@@ -83,6 +108,7 @@ The pipeline builds the Docker environment, executes the complete test suite and
 
 ## Next Steps
 
+- Add Playwright UI tests for product creation, searching, filtering and deletion.
 - Expand API test coverage and edge cases.
 - Improve test reporting with CI artifacts.
 - Introduce database migrations.
